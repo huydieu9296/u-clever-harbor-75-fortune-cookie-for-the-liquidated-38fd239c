@@ -21,13 +21,20 @@ function fail(reason: string): never {
   throw new Error(`entry invalid: ${reason}`);
 }
 
+// Returns the fortune's words after enforcing every gate rule. Keeping
+// the checks in one place means a future fortune only has to pass here.
+function validateEntry(line: string): string[] {
+  if (line.length < 1) fail("empty");
+  if (line.trim() === "") fail("whitespace only");
+  if (line.length > 160) fail(`${line.length} chars, over the 160-char limit`);
+  if (/[\r\n]/.test(line)) fail("must be a single line with no newline");
+  const words = line.split(/\s+/).filter(Boolean);
+  if (words.length > 20) fail(`${words.length} words, over the 20-word limit`);
+  return words;
+}
+
 const line = readFileSync(ENTRY_PATH, "utf8");
-if (line.length < 1) fail("empty");
-if (line.trim() === "") fail("whitespace only");
-if (line.length > 160) fail(`${line.length} chars, over the 160-char limit`);
-if (/[\r\n]/.test(line)) fail("must be a single line with no newline");
-const words = line.split(/\s+/).filter(Boolean);
-if (words.length > 20) fail(`${words.length} words, over the 20-word limit`);
+const words = validateEntry(line);
 
 mkdirSync(OUTPUT_DIR, { recursive: true });
 writeFileSync(OUTPUT_PATH, line, "utf8");
